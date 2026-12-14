@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+frontend
+blockchain/cache
+blockchain/artifacts
+backend/data
+*.png
+*.svg

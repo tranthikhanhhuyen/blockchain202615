@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: trustchain-backend
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/public/health
+    envVars:
+      - key: CORS_ORIGIN
+        value: https://frontend-two-sigma-78.vercel.app
+      - key: PUBLIC_APP_URL
+        value: https://frontend-two-sigma-78.vercel.app
+      - key: JWT_SECRET
+        generateValue: true

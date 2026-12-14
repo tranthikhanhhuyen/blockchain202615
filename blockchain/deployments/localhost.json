@@ -1,0 +1,984 @@
+{
+  "network": "localhost",
+  "chainId": 31337,
+  "deployedAt": "2026-12-14T07:19:57.154Z",
+  "adminAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "demoManufacturerWallets": {
+    "lumiere": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "aurelia": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+    "soraia": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+    "veritas": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65"
+  },
+  "contracts": {
+    "ProductRegistry": {
+      "address": "0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1",
+      "abi": [
+        {
+          "type": "constructor",
+          "stateMutability": "undefined",
+          "payable": false,
+          "inputs": []
+        },
+        {
+          "type": "event",
+          "anonymous": false,
+          "name": "ManufacturerApproved",
+          "inputs": [
+            {
+              "type": "address",
+              "name": "manufacturer",
+              "indexed": true
+            },
+            {
+              "type": "string",
+              "name": "orgId",
+              "indexed": false
+            },
+            {
+              "type": "uint64",
+              "name": "timestamp",
+              "indexed": false
+            }
+          ]
+        },
+        {
+          "type": "event",
+          "anonymous": false,
+          "name": "ManufacturerRevoked",
+          "inputs": [
+            {
+              "type": "address",
+              "name": "manufacturer",
+              "indexed": true
+            },
+            {
+              "type": "string",
+              "name": "reason",
+              "indexed": false
+            },
+            {
+              "type": "uint64",
+              "name": "timestamp",
+              "indexed": false
+            }
+          ]
+        },
+        {
+          "type": "event",
+          "anonymous": false,
+          "name": "OperatorUpdated",
+          "inputs": [
+            {
+              "type": "address",
+              "name": "operator",
+              "indexed": true
+            },
+            {
+              "type": "bool",
+              "name": "enabled",
+              "indexed": false
+            }
+          ]
+        },
+        {
+          "type": "event",
+          "anonymous": false,
+          "name": "ProductRegistered",
+          "inputs": [
+            {
+              "type": "bytes32",
+              "name": "serialKey",
+              "indexed": true
+            },
+            {
+              "type": "string",
+              "name": "productId",
+              "indexed": false
+            },
+            {
+              "type": "string",
+              "name": "serialNumber",
+              "indexed": false
+            },
+            {
+              "type": "string",
+              "name": "batchId",
+              "indexed": false
+            },
+            {
+              "type": "bytes32",
+              "name": "productHash",
+              "indexed": false
+            },
+            {
+              "type": "address",
+              "name": "manufacturer",
+              "indexed": true
+            },
+            {
+              "type": "uint64",
+              "name": "manufacturingDate",
+              "indexed": false
+            },
+            {
+              "type": "uint64",
+              "name": "expiryDate",
+              "indexed": false
+            },
+            {
+              "type": "uint64",
+              "name": "registeredAt",
+              "indexed": false
+            }
+          ]
+        },
+        {
+          "type": "event",
+          "anonymous": false,
+          "name": "ProductStatusUpdated",
+          "inputs": [
+            {
+              "type": "bytes32",
+              "name": "serialKey",
+              "indexed": true
+            },
+            {
+              "type": "string",
+              "name": "serialNumber",
+              "indexed": false
+            },
+            {
+              "type": "uint8",
+              "name": "previousStatus",
+              "indexed": false
+            },
+            {
+              "type": "uint8",
+              "name": "newStatus",
+              "indexed": false
+            },
+            {
+              "type": "string",
+              "name": "reason",
+              "indexed": false
+            },
+            {
+              "type": "address",
+              "name": "updatedBy",
+              "indexed": true
+            },
+            {
+              "type": "uint64",
+              "name": "timestamp",
+              "indexed": false
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "admin",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [],
+          "outputs": [
+            {
+              "type": "address",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "approveManufacturer",
+          "constant": false,
+          "payable": false,
+          "inputs": [
+            {
+              "type": "address",
+              "name": "manufacturer"
+            },
+            {
+              "type": "string",
+              "name": "orgId"
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "type": "function",
+          "name": "authorizedManufacturers",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "address",
+              "name": ""
+            }
+          ],
+          "outputs": [
+            {
+              "type": "bool",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "authorizedOperators",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "address",
+              "name": ""
+            }
+          ],
+          "outputs": [
+            {
+              "type": "bool",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "getProduct",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            }
+          ],
+          "outputs": [
+            {
+              "type": "tuple",
+              "name": "",
+              "components": [
+                {
+                  "type": "string",
+                  "name": "productId"
+                },
+                {
+                  "type": "string",
+                  "name": "serialNumber"
+                },
+                {
+                  "type": "string",
+                  "name": "batchId"
+                },
+                {
+                  "type": "bytes32",
+                  "name": "productHash"
+                },
+                {
+                  "type": "address",
+                  "name": "manufacturer"
+                },
+                {
+                  "type": "uint64",
+                  "name": "manufacturingDate"
+                },
+                {
+                  "type": "uint64",
+                  "name": "expiryDate"
+                },
+                {
+                  "type": "uint64",
+                  "name": "registeredAt"
+                },
+                {
+                  "type": "uint8",
+                  "name": "status"
+                },
+                {
+                  "type": "string",
+                  "name": "statusReason"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "isManufacturerAuthorized",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "address",
+              "name": "manufacturer"
+            }
+          ],
+          "outputs": [
+            {
+              "type": "bool",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "isProductRegistered",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            }
+          ],
+          "outputs": [
+            {
+              "type": "bool",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "manufacturerOrgIds",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "address",
+              "name": ""
+            }
+          ],
+          "outputs": [
+            {
+              "type": "string",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "registerProduct",
+          "constant": false,
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "productId"
+            },
+            {
+              "type": "string",
+              "name": "serialNumber"
+            },
+            {
+              "type": "string",
+              "name": "batchId"
+            },
+            {
+              "type": "bytes32",
+              "name": "productHash"
+            },
+            {
+              "type": "uint64",
+              "name": "manufacturingDate"
+            },
+            {
+              "type": "uint64",
+              "name": "expiryDate"
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "type": "function",
+          "name": "revokeManufacturer",
+          "constant": false,
+          "payable": false,
+          "inputs": [
+            {
+              "type": "address",
+              "name": "manufacturer"
+            },
+            {
+              "type": "string",
+              "name": "reason"
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "type": "function",
+          "name": "revokeProductByOperator",
+          "constant": false,
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            },
+            {
+              "type": "address",
+              "name": "actor"
+            },
+            {
+              "type": "string",
+              "name": "reason"
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "type": "function",
+          "name": "setAuthorizedOperator",
+          "constant": false,
+          "payable": false,
+          "inputs": [
+            {
+              "type": "address",
+              "name": "operator"
+            },
+            {
+              "type": "bool",
+              "name": "enabled"
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "type": "function",
+          "name": "totalRegisteredProducts",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [],
+          "outputs": [
+            {
+              "type": "uint256",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "updateProductStatus",
+          "constant": false,
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            },
+            {
+              "type": "uint8",
+              "name": "newStatus"
+            },
+            {
+              "type": "string",
+              "name": "reason"
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "type": "function",
+          "name": "verifyProductHash",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            },
+            {
+              "type": "bytes32",
+              "name": "expectedHash"
+            }
+          ],
+          "outputs": [
+            {
+              "type": "bool",
+              "name": ""
+            }
+          ]
+        }
+      ]
+    },
+    "SupplyChainTracker": {
+      "address": "0x9A9f2CCfdE556A7E9Ff0848998Aa4a0CFD8863AE",
+      "abi": [
+        {
+          "type": "constructor",
+          "stateMutability": "undefined",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "address",
+              "name": "registryAddress"
+            }
+          ]
+        },
+        {
+          "type": "event",
+          "anonymous": false,
+          "name": "SupplyChainEventRecorded",
+          "inputs": [
+            {
+              "type": "bytes32",
+              "name": "serialKey",
+              "indexed": true
+            },
+            {
+              "type": "string",
+              "name": "serialNumber",
+              "indexed": false
+            },
+            {
+              "type": "uint256",
+              "name": "eventIndex",
+              "indexed": true
+            },
+            {
+              "type": "uint8",
+              "name": "eventType",
+              "indexed": false
+            },
+            {
+              "type": "string",
+              "name": "actorOrganization",
+              "indexed": false
+            },
+            {
+              "type": "string",
+              "name": "location",
+              "indexed": false
+            },
+            {
+              "type": "bytes32",
+              "name": "metadataHash",
+              "indexed": false
+            },
+            {
+              "type": "address",
+              "name": "recordedBy",
+              "indexed": true
+            },
+            {
+              "type": "uint64",
+              "name": "timestamp",
+              "indexed": false
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "getEventCount",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            }
+          ],
+          "outputs": [
+            {
+              "type": "uint256",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "getProductHistory",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            }
+          ],
+          "outputs": [
+            {
+              "type": "tuple[]",
+              "name": "",
+              "components": [
+                {
+                  "type": "uint256",
+                  "name": "eventIndex"
+                },
+                {
+                  "type": "uint8",
+                  "name": "eventType"
+                },
+                {
+                  "type": "string",
+                  "name": "actorOrganization"
+                },
+                {
+                  "type": "string",
+                  "name": "location"
+                },
+                {
+                  "type": "bytes32",
+                  "name": "metadataHash"
+                },
+                {
+                  "type": "string",
+                  "name": "notes"
+                },
+                {
+                  "type": "address",
+                  "name": "recordedBy"
+                },
+                {
+                  "type": "uint64",
+                  "name": "timestamp"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "recordEvent",
+          "constant": false,
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            },
+            {
+              "type": "uint8",
+              "name": "eventType"
+            },
+            {
+              "type": "string",
+              "name": "actorOrganization"
+            },
+            {
+              "type": "string",
+              "name": "location"
+            },
+            {
+              "type": "bytes32",
+              "name": "metadataHash"
+            },
+            {
+              "type": "string",
+              "name": "notes"
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "type": "function",
+          "name": "registry",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [],
+          "outputs": [
+            {
+              "type": "address",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "totalEvents",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [],
+          "outputs": [
+            {
+              "type": "uint256",
+              "name": ""
+            }
+          ]
+        }
+      ]
+    },
+    "AuthenticationManager": {
+      "address": "0x68B1D87F95878fE05B998F19b66F4baba5De1aed",
+      "abi": [
+        {
+          "type": "constructor",
+          "stateMutability": "undefined",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "address",
+              "name": "registryAddress"
+            },
+            {
+              "type": "address",
+              "name": "trackerAddress"
+            }
+          ]
+        },
+        {
+          "type": "event",
+          "anonymous": false,
+          "name": "AuthenticationRevoked",
+          "inputs": [
+            {
+              "type": "bytes32",
+              "name": "serialKey",
+              "indexed": true
+            },
+            {
+              "type": "string",
+              "name": "serialNumber",
+              "indexed": false
+            },
+            {
+              "type": "string",
+              "name": "reason",
+              "indexed": false
+            },
+            {
+              "type": "address",
+              "name": "revokedBy",
+              "indexed": true
+            },
+            {
+              "type": "uint64",
+              "name": "timestamp",
+              "indexed": false
+            }
+          ]
+        },
+        {
+          "type": "event",
+          "anonymous": false,
+          "name": "ProductVerified",
+          "inputs": [
+            {
+              "type": "bytes32",
+              "name": "serialKey",
+              "indexed": true
+            },
+            {
+              "type": "string",
+              "name": "serialNumber",
+              "indexed": false
+            },
+            {
+              "type": "bytes32",
+              "name": "computedHash",
+              "indexed": false
+            },
+            {
+              "type": "uint8",
+              "name": "outcome",
+              "indexed": false
+            },
+            {
+              "type": "string",
+              "name": "locationHint",
+              "indexed": false
+            },
+            {
+              "type": "address",
+              "name": "verifier",
+              "indexed": true
+            },
+            {
+              "type": "uint64",
+              "name": "timestamp",
+              "indexed": false
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "getVerificationStats",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            }
+          ],
+          "outputs": [
+            {
+              "type": "tuple",
+              "name": "",
+              "components": [
+                {
+                  "type": "uint256",
+                  "name": "totalVerifications"
+                },
+                {
+                  "type": "uint64",
+                  "name": "firstVerifiedAt"
+                },
+                {
+                  "type": "uint64",
+                  "name": "lastVerifiedAt"
+                },
+                {
+                  "type": "uint8",
+                  "name": "lastOutcome"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "recordVerification",
+          "constant": false,
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            },
+            {
+              "type": "bytes32",
+              "name": "computedHash"
+            },
+            {
+              "type": "uint8",
+              "name": "outcome"
+            },
+            {
+              "type": "string",
+              "name": "locationHint"
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "type": "function",
+          "name": "registry",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [],
+          "outputs": [
+            {
+              "type": "address",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "revokeAuthentication",
+          "constant": false,
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            },
+            {
+              "type": "string",
+              "name": "reason"
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "type": "function",
+          "name": "totalVerificationsRecorded",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [],
+          "outputs": [
+            {
+              "type": "uint256",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "tracker",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [],
+          "outputs": [
+            {
+              "type": "address",
+              "name": ""
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "verifyProduct",
+          "constant": true,
+          "stateMutability": "view",
+          "payable": false,
+          "inputs": [
+            {
+              "type": "string",
+              "name": "serialNumber"
+            },
+            {
+              "type": "bytes32",
+              "name": "computedHash"
+            }
+          ],
+          "outputs": [
+            {
+              "type": "bool",
+              "name": "exists"
+            },
+            {
+              "type": "bool",
+              "name": "hashMatches"
+            },
+            {
+              "type": "bool",
+              "name": "isRevoked"
+            },
+            {
+              "type": "bool",
+              "name": "isExpired"
+            },
+            {
+              "type": "bool",
+              "name": "manufacturerAuthorized"
+            },
+            {
+              "type": "uint8",
+              "name": "registryStatus"
+            },
+            {
+              "type": "uint256",
+              "name": "supplyChainEventCount"
+            },
+            {
+              "type": "address",
+              "name": "manufacturer"
+            },
+            {
+              "type": "bytes32",
+              "name": "storedHash"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

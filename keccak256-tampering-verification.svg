@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <defs>
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif; font-size: 20px; font-weight: 700; fill: #0F1E3A; }
+      .sec { font-family: -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif; font-size: 10.5px; font-weight: 700; fill: #64748B; letter-spacing: 0.9px; }
+      .hdr { font-family: -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif; font-size: 13.5px; font-weight: 700; fill: #FFFFFF; }
+      .k { font-family: -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif; font-size: 12.5px; font-weight: 600; fill: #475569; }
+      .v { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 600; fill: #0F1E3A; }
+      .v-red { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; fill: #B91C1C; }
+      .hash { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 13px; font-weight: 700; fill: #1E4E8C; }
+      .hash-red { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 13px; font-weight: 700; fill: #B91C1C; }
+      .fn { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; fill: #FFFFFF; }
+      .badge { font-family: -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif; font-size: 12.5px; font-weight: 700; }
+      .note { font-family: -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #64748B; }
+      .note-red { font-family: -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #B91C1C; }
+      .note-green { font-family: -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #0F766E; }
+    </style>
+
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="114%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F1E3A" flood-opacity="0.07"/>
+    </filter>
+
+    <marker id="arrNavy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E4E8C"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1200" height="600" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1168" height="568" rx="12" fill="#FAFCFF" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Title -->
+  <text x="600" y="54" text-anchor="middle" class="title">Keccak-256 Hashing, Verification &amp; Tampering Example</text>
+
+  <!-- ==================== CASE 1: GENUINE (TOP BAND) ==================== -->
+  <rect x="40" y="76" width="1120" height="226" rx="10" fill="#F0FDF4" fill-opacity="0.55" stroke="#BBF7D0" stroke-width="1.2"/>
+  <text x="60" y="100" class="note-green">CASE A — GENUINE RECORD (ON-CHAIN REGISTRATION &amp; VALID VERIFICATION)</text>
+
+  <!-- Input 1 -->
+  <g transform="translate(60, 118)" filter="url(#shadow)">
+    <rect x="0" y="0" width="286" height="160" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <path d="M 0 8 Q 0 0 8 0 L 278 0 Q 286 0 286 8 L 286 38 L 0 38 Z" fill="#0F1E3A"/>
+    <text x="16" y="24" class="hdr">1. Original Product Data</text>
+    <text x="16" y="68" class="k">Serial:</text>
+    <text x="86" y="68" class="v">TC-LUM-2026-0001</text>
+    <text x="16" y="96" class="k">Batch:</text>
+    <text x="86" y="96" class="v">BCH-LUM-2601</text>
+    <text x="16" y="124" class="k">Expiry:</text>
+    <rect x="82" y="108" width="106" height="24" rx="4" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <text x="90" y="125" class="v" fill="#065F46">2028-01-15</text>
+  </g>
+
+  <!-- Arrow -> Keccak -->
+  <line x1="346" y1="198" x2="392" y2="198" stroke="#1E4E8C" stroke-width="2.5" marker-end="url(#arrNavy)"/>
+
+  <!-- Keccak Box 1 -->
+  <g transform="translate(400, 166)" filter="url(#shadow)">
+    <rect x="0" y="0" width="128" height="64" rx="8" fill="#1E4E8C"/>
+    <text x="64" y="30" text-anchor="middle" class="fn">Keccak-256</text>
+    <text x="64" y="48" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#DBEAFE">Hash Function</text>
+  </g>
+
+  <!-- Arrow -> Hash 1 -->
+  <line x1="528" y1="198" x2="574" y2="198" stroke="#1E4E8C" stroke-width="2.5" marker-end="url(#arrNavy)"/>
+
+  <!-- On-Chain Hash Box -->
+  <g transform="translate(582, 132)" filter="url(#shadow)">
+    <rect x="0" y="0" width="252" height="132" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+    <path d="M 0 8 Q 0 0 8 0 L 244 0 Q 252 0 252 8 L 252 38 L 0 38 Z" fill="#1E4E8C"/>
+    <text x="16" y="24" class="hdr">2. On-Chain Hash</text>
+    <text x="126" y="64" text-anchor="middle" class="sec">STORED IN PRODUCTREGISTRY</text>
+    <rect x="16" y="76" width="220" height="36" rx="6" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <text x="126" y="99" text-anchor="middle" class="hash">0x9af7c8...e790da2c</text>
+  </g>
+
+  <!-- Arrow -> Match Result -->
+  <line x1="834" y1="198" x2="884" y2="198" stroke="#0F766E" stroke-width="2.5" marker-end="url(#arrGreen)"/>
+
+  <!-- Result 1: VERIFIED -->
+  <g transform="translate(892, 138)" filter="url(#shadow)">
+    <rect x="0" y="0" width="248" height="120" rx="8" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+    <text x="124" y="34" text-anchor="middle" class="sec">HASH COMPARISON</text>
+    <text x="124" y="58" text-anchor="middle" class="v" fill="#065F46">Recomputed == On-Chain</text>
+    <rect x="34" y="74" width="180" height="32" rx="6" fill="#0F766E"/>
+    <text x="124" y="95" text-anchor="middle" class="badge" fill="#FFFFFF">MATCH ✓  VERIFIED</text>
+  </g>
+
+  <!-- ==================== CASE 2: TAMPERED EXAMPLE (BOTTOM BAND) ==================== -->
+  <rect x="40" y="324" width="1120" height="236" rx="10" fill="#FEF2F2" fill-opacity="0.55" stroke="#FECACA" stroke-width="1.2"/>
+  <text x="60" y="348" class="note-red">CASE B — HYPOTHETICAL TAMPERING (1 DIGIT ALTERED → AVALANCHE EFFECT)</text>
+
+  <!-- Input 2 (Tampered) -->
+  <g transform="translate(60, 366)" filter="url(#shadow)">
+    <rect x="0" y="0" width="286" height="168" rx="8" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.8"/>
+    <path d="M 0 8 Q 0 0 8 0 L 278 0 Q 286 0 286 8 L 286 38 L 0 38 Z" fill="#B91C1C"/>
+    <text x="16" y="24" class="hdr">1. Tampered Data</text>
+    <text x="16" y="68" class="k">Serial:</text>
+    <text x="86" y="68" class="v">TC-LUM-2026-0001</text>
+    <text x="16" y="96" class="k">Batch:</text>
+    <text x="86" y="96" class="v">BCH-LUM-2601</text>
+    <text x="16" y="124" class="k">Expiry:</text>
+    <rect x="82" y="108" width="106" height="24" rx="4" fill="#FEE2E2" stroke="#F87171"/>
+    <text x="90" y="125" class="v-red">2029-01-15</text>
+    <text x="16" y="153" class="note-red">↑ Changed "8" → "9" (+1 year)</text>
+  </g>
+
+  <!-- Arrow -> Keccak 2 -->
+  <line x1="346" y1="450" x2="392" y2="450" stroke="#B91C1C" stroke-width="2.5" marker-end="url(#arrRed)"/>
+
+  <!-- Keccak Box 2 -->
+  <g transform="translate(400, 418)" filter="url(#shadow)">
+    <rect x="0" y="0" width="128" height="64" rx="8" fill="#1E4E8C"/>
+    <text x="64" y="30" text-anchor="middle" class="fn">Keccak-256</text>
+    <text x="64" y="48" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#DBEAFE">Recompute</text>
+  </g>
+
+  <!-- Arrow -> Hash 2 -->
+  <line x1="528" y1="450" x2="574" y2="450" stroke="#B91C1C" stroke-width="2.5" marker-end="url(#arrRed)"/>
+
+  <!-- Recomputed Hash Box (Different!) -->
+  <g transform="translate(582, 384)" filter="url(#shadow)">
+    <rect x="0" y="0" width="252" height="132" rx="8" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.8"/>
+    <path d="M 0 8 Q 0 0 8 0 L 244 0 Q 252 0 252 8 L 252 38 L 0 38 Z" fill="#B91C1C"/>
+    <text x="16" y="24" class="hdr">2. Recomputed Hash</text>
+    <text x="126" y="64" text-anchor="middle" class="note-red">COMPLETELY DIFFERENT OUTPUT</text>
+    <rect x="16" y="76" width="220" height="36" rx="6" fill="#FEF2F2" stroke="#FCA5A5"/>
+    <text x="126" y="99" text-anchor="middle" class="hash-red">0x4d1e9b...a204ff81</text>
+  </g>
+
+  <!-- Vertical Dashed Reference from On-Chain Hash Down to Mismatch Comparator -->
+  <path d="M 708 264 L 708 310 L 1016 310 L 1016 382" fill="none" stroke="#1E4E8C" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrNavy)"/>
+  <rect x="812" y="298" width="136" height="22" rx="4" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="880" y="313" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1E4E8C">Compare On-Chain</text>
+
+  <!-- Arrow -> Mismatch Result -->
+  <line x1="834" y1="450" x2="884" y2="450" stroke="#B91C1C" stroke-width="2.5" marker-end="url(#arrRed)"/>
+
+  <!-- Result 2: SUSPICIOUS -->
+  <g transform="translate(892, 390)" filter="url(#shadow)">
+    <rect x="0" y="0" width="248" height="120" rx="8" fill="#FFFFFF" stroke="#DC2626" stroke-width="2"/>
+    <text x="124" y="34" text-anchor="middle" class="sec">HASH COMPARISON</text>
+    <text x="124" y="58" text-anchor="middle" class="v-red">0x4d1e... ≠ 0x9af7...</text>
+    <rect x="24" y="74" width="200" height="32" rx="6" fill="#B91C1C"/>
+    <text x="124" y="95" text-anchor="middle" class="badge" fill="#FFFFFF">MISMATCH ✕  SUSPICIOUS</text>
+  </g>
+</svg>
