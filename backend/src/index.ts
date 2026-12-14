@@ -22,16 +22,22 @@ export function createApp() {
   );
   app.use(
     cors({
-      origin: env.CORS_ORIGIN.split(",").map((s) => s.trim()),
+      origin:
+        env.CORS_ORIGIN === "*"
+          ? true
+          : env.CORS_ORIGIN.split(",").map((s) => s.trim()),
       credentials: true
     })
   );
   app.use(express.json({ limit: "5mb" }));
   app.use(express.urlencoded({ extended: true }));
 
-  const uploadsDir = path.resolve(__dirname, "../uploads");
-  fs.mkdirSync(uploadsDir, { recursive: true });
-  app.use("/uploads", express.static(uploadsDir));
+  fs.mkdirSync(env.UPLOADS_DIR, { recursive: true });
+  app.use("/uploads", express.static(env.UPLOADS_DIR));
+  const bundledUploadsDir = path.resolve(__dirname, "../uploads");
+  if (bundledUploadsDir !== env.UPLOADS_DIR && fs.existsSync(bundledUploadsDir)) {
+    app.use("/uploads", express.static(bundledUploadsDir));
+  }
 
   app.use("/api/auth", authRoutes);
   app.use("/api/public", publicRoutes);

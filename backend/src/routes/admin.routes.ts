@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { Router } from "express";
+import { ethers } from "ethers";
 import { z } from "zod";
 import { db } from "../db/client";
 import { requireAuth, requireRole, hashPassword } from "../services/authService";
@@ -10,7 +11,8 @@ import {
   revokeAuthenticationOnChainLocal,
   getChainHealth,
   getProvider,
-  getDeploymentManifest
+  getDeploymentManifest,
+  isSimulatedMode
 } from "../services/blockchainService";
 import {
   getDetectionThresholds,
@@ -165,20 +167,24 @@ router.post("/organizations/:id/approve", async (req, res) => {
     const mfg = mfgRes.rows[0];
     let walletAddress: string = req.body?.walletAddress?.trim() || mfg.wallet_address;
 
-    // Assign an available Hardhat local account if the manufacturer didn't specify one yet
+    // Assign an available wallet address if the manufacturer didn't specify one yet
     if (!walletAddress) {
-      const provider = getProvider();
-      const accounts = await provider.listAccounts();
-      const usedRes = await db.query(
-        `SELECT LOWER(wallet_address) AS w FROM manufacturers WHERE wallet_address IS NOT NULL`
-      );
-      const usedSet = new Set(usedRes.rows.map((r) => r.w));
-      const available = accounts.slice(1).find((a) => !usedSet.has(a.address.toLowerCase()));
-      if (!available) {
-        res.status(400).json({ error: "Please provide an Ethereum wallet address for this manufacturer." });
-        return;
+      if (isSimulatedMode()) {
+        walletAddress = ethers.Wallet.createRandom().address;
+      } else {
+        const provider = getProvider();
+        const accounts = await provider.listAccounts();
+        const usedRes = await db.query(
+          `SELECT LOWER(wallet_address) AS w FROM manufacturers WHERE wallet_address IS NOT NULL`
+        );
+        const usedSet = new Set(usedRes.rows.map((r) => r.w));
+        const available = accounts.slice(1).find((a) => !usedSet.has(a.address.toLowerCase()));
+        if (!available) {
+          res.status(400).json({ error: "Please provide an Ethereum wallet address for this manufacturer." });
+          return;
+        }
+        walletAddress = available.address;
       }
-      walletAddress = available.address;
     }
 
     const notes = String(req.body?.notes || "Approved by TRUSTCHAIN Administrator after KYB verification");
@@ -869,25 +875,38 @@ router.get("/explorer/:txHash", async (req, res) => {
     }
 
     let onChainReceipt: any = null;
-    try {
-      const provider = getProvider();
-      const [tx, receipt] = await Promise.all([
-        provider.getTransaction(req.params.txHash),
-        provider.getTransactionReceipt(req.params.txHash)
-      ]);
-      if (receipt) {
-        onChainReceipt = {
-          blockHash: receipt.blockHash,
-          blockNumber: receipt.blockNumber,
-          gasUsed: receipt.gasUsed.toString(),
-          cumulativeGasUsed: receipt.cumulativeGasUsed.toString(),
-          status: receipt.status === 1 ? "SUCCESS" : "REVERTED",
-          logsCount: receipt.logs.length,
-          nonce: tx?.nonce
-        };
+    if (isSimulatedMode()) {
+      const txRow = dbRes.rows[0];
+      onChainReceipt = {
+        blockHash: ethers.keccak256(ethers.toUtf8Bytes(`sim-block-${txRow.block_number}`)),
+        blockNumber: Number(txRow.block_number || 0),
+        gasUsed: String(txRow.gas_used || "85000"),
+        cumulativeGasUsed: String(txRow.gas_used || "85000"),
+        status: txRow.status === "FAILED" ? "REVERTED" : "SUCCESS",
+        logsCount: 1,
+        nonce: 0
+      };
+    } else {
+      try {
+        const provider = getProvider();
+        const [tx, receipt] = await Promise.all([
+          provider.getTransaction(req.params.txHash),
+          provider.getTransactionReceipt(req.params.txHash)
+        ]);
+        if (receipt) {
+          onChainReceipt = {
+            blockHash: receipt.blockHash,
+            blockNumber: receipt.blockNumber,
+            gasUsed: receipt.gasUsed.toString(),
+            cumulativeGasUsed: receipt.cumulativeGasUsed.toString(),
+            status: receipt.status === 1 ? "SUCCESS" : "REVERTED",
+            logsCount: receipt.logs.length,
+            nonce: tx?.nonce
+          };
+        }
+      } catch {
+        // RPC offline; return stored metadata cleanly
       }
-    } catch {
-      // RPC offline; return stored metadata cleanly
     }
 
     res.json({

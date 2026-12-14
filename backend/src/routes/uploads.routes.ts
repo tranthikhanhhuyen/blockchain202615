@@ -3,10 +3,11 @@ import fs from "fs";
 import path from "path";
 import { Router } from "express";
 import multer from "multer";
+import { env } from "../config/env";
 
 const router = Router();
 
-const uploadsDir = path.resolve(__dirname, "../../uploads");
+const uploadsDir = env.UPLOADS_DIR;
 fs.mkdirSync(uploadsDir, { recursive: true });
 
 const storage = multer.diskStorage({

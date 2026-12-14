@@ -29,30 +29,32 @@ function generateCosmeticSvg(
   bg: string,
   bottleType: "dropper" | "jar" | "tube" | "pump"
 ) {
-  const uploadsDir = path.resolve(__dirname, "../../uploads");
-  fs.mkdirSync(uploadsDir, { recursive: true });
+  const uploadsDir = env.UPLOADS_DIR;
+  try {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+    const target = path.join(uploadsDir, filename);
+    if (!fs.existsSync(target)) {
+      const bottleSvg =
+        bottleType === "dropper"
+          ? `<rect x="148" y="46" width="24" height="32" rx="6" fill="#0F1E3A"/>
+             <rect x="140" y="76" width="40" height="18" rx="3" fill="#CBD5E1"/>
+             <rect x="115" y="94" width="90" height="148" rx="18" fill="${accent}" opacity="0.92"/>
+             <rect x="126" y="128" width="68" height="84" rx="4" fill="#FFFFFF"/>`
+          : bottleType === "jar"
+          ? `<rect x="104" y="110" width="112" height="26" rx="6" fill="#0F1E3A"/>
+             <rect x="100" y="136" width="120" height="104" rx="18" fill="${accent}" opacity="0.9"/>
+             <rect x="116" y="158" width="88" height="58" rx="4" fill="#FFFFFF"/>`
+          : bottleType === "tube"
+          ? `<path d="M122 52 H198 L184 214 H136 Z" fill="${accent}" opacity="0.92"/>
+             <rect x="142" y="214" width="36" height="26" rx="4" fill="#0F1E3A"/>
+             <rect x="134" y="96" width="52" height="82" rx="4" fill="#FFFFFF"/>`
+          : `<rect x="145" y="42" width="30" height="12" rx="3" fill="#0F1E3A"/>
+             <rect x="155" y="54" width="10" height="22" fill="#94A3B8"/>
+             <rect x="136" y="76" width="48" height="18" rx="4" fill="#0F1E3A"/>
+             <rect x="114" y="94" width="92" height="148" rx="14" fill="${accent}" opacity="0.92"/>
+             <rect x="126" y="126" width="68" height="86" rx="4" fill="#FFFFFF"/>`;
 
-  const bottleSvg =
-    bottleType === "dropper"
-      ? `<rect x="148" y="46" width="24" height="32" rx="6" fill="#0F1E3A"/>
-         <rect x="140" y="76" width="40" height="18" rx="3" fill="#CBD5E1"/>
-         <rect x="115" y="94" width="90" height="148" rx="18" fill="${accent}" opacity="0.92"/>
-         <rect x="126" y="128" width="68" height="84" rx="4" fill="#FFFFFF"/>`
-      : bottleType === "jar"
-      ? `<rect x="104" y="110" width="112" height="26" rx="6" fill="#0F1E3A"/>
-         <rect x="100" y="136" width="120" height="104" rx="18" fill="${accent}" opacity="0.9"/>
-         <rect x="116" y="158" width="88" height="58" rx="4" fill="#FFFFFF"/>`
-      : bottleType === "tube"
-      ? `<path d="M122 52 H198 L184 214 H136 Z" fill="${accent}" opacity="0.92"/>
-         <rect x="142" y="214" width="36" height="26" rx="4" fill="#0F1E3A"/>
-         <rect x="134" y="96" width="52" height="82" rx="4" fill="#FFFFFF"/>`
-      : `<rect x="145" y="42" width="30" height="12" rx="3" fill="#0F1E3A"/>
-         <rect x="155" y="54" width="10" height="22" fill="#94A3B8"/>
-         <rect x="136" y="76" width="48" height="18" rx="4" fill="#0F1E3A"/>
-         <rect x="114" y="94" width="92" height="148" rx="14" fill="${accent}" opacity="0.92"/>
-         <rect x="126" y="126" width="68" height="86" rx="4" fill="#FFFFFF"/>`;
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="300" viewBox="0 0 320 300">
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="300" viewBox="0 0 320 300">
   <rect width="320" height="300" rx="12" fill="${bg}"/>
   <circle cx="160" cy="155" r="96" fill="#FFFFFF" opacity="0.55"/>
   ${bottleSvg}
@@ -66,23 +68,34 @@ function generateCosmeticSvg(
   <text x="160" y="274" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">${brand} — ${title}</text>
 </svg>`;
 
-  fs.writeFileSync(path.join(uploadsDir, filename), svg, "utf-8");
+      fs.writeFileSync(target, svg, "utf-8");
+    }
+  } catch {
+    // static assets served from public/uploads on read-only FS
+  }
   return `/uploads/${filename}`;
 }
 
 function generateLogoSvg(filename: string, initials: string, accent: string) {
-  const uploadsDir = path.resolve(__dirname, "../../uploads");
-  fs.mkdirSync(uploadsDir, { recursive: true });
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  const uploadsDir = env.UPLOADS_DIR;
+  try {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+    const target = path.join(uploadsDir, filename);
+    if (!fs.existsSync(target)) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
   <rect width="96" height="96" rx="16" fill="#0F1E3A"/>
   <rect x="8" y="8" width="80" height="80" rx="12" fill="none" stroke="${accent}" stroke-width="2" opacity="0.65"/>
   <text x="48" y="57" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="700" fill="#FFFFFF" letter-spacing="2">${initials}</text>
 </svg>`;
-  fs.writeFileSync(path.join(uploadsDir, filename), svg, "utf-8");
+      fs.writeFileSync(target, svg, "utf-8");
+    }
+  } catch {
+    // static assets served from public/uploads on read-only FS
+  }
   return `/uploads/${filename}`;
 }
 
-async function seed() {
+export async function seedIfEmpty() {
   console.log("[seed] Running migrations...");
   await runMigrations();
 
@@ -966,12 +979,16 @@ async function seed() {
   console.log(`       MANUFACTURER: manufacturer@soraiakbeauty.example (Approved)`);
   console.log(`       PENDING MFG:  onboarding@veritasbotanical.example (Pending Admin Approval — E2E Step 1)`);
   console.log(`       CONSUMER:     ${env.SEED_CONSUMER_EMAIL}`);
-
-  await db.close();
 }
 
-seed().catch(async (err) => {
-  console.error("[seed] Failed:", err);
-  await db.close();
-  process.exit(1);
-});
+if (require.main === module) {
+  seedIfEmpty()
+    .then(async () => {
+      await db.close();
+    })
+    .catch(async (err) => {
+      console.error("[seed] Failed:", err);
+      await db.close();
+      process.exit(1);
+    });
+}

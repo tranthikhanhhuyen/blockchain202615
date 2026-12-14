@@ -1,8 +1,65 @@
 import crypto from "crypto";
 import fs from "fs";
+import path from "path";
 import { ethers } from "ethers";
 import { env } from "../config/env";
 import { db, DbExecutor } from "../db/client";
+
+export function isSimulatedMode(): boolean {
+  return env.BLOCKCHAIN_MODE === "simulated";
+}
+
+let simTablesReady = false;
+async function ensureSimTables(): Promise<void> {
+  if (simTablesReady) return;
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS _sim_blocks (
+      id SERIAL PRIMARY KEY,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS _sim_manufacturers (
+      wallet_address TEXT PRIMARY KEY,
+      org_id TEXT NOT NULL,
+      authorized BOOLEAN NOT NULL DEFAULT TRUE,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS _sim_products (
+      serial_number TEXT PRIMARY KEY,
+      unique_product_id TEXT UNIQUE NOT NULL,
+      batch_number TEXT NOT NULL,
+      product_hash TEXT NOT NULL,
+      manufacturer_wallet TEXT NOT NULL,
+      manufacturing_date BIGINT NOT NULL,
+      expiry_date BIGINT NOT NULL,
+      registered_at BIGINT NOT NULL,
+      status INT NOT NULL DEFAULT 1,
+      status_reason TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS _sim_events (
+      id SERIAL PRIMARY KEY,
+      serial_number TEXT NOT NULL,
+      event_type INT NOT NULL,
+      actor_org TEXT NOT NULL,
+      location TEXT NOT NULL,
+      metadata_hash TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      recorded_by TEXT NOT NULL,
+      timestamp BIGINT NOT NULL
+    );
+  `);
+  simTablesReady = true;
+}
+
+async function nextSimBlock(seedMaterial: string): Promise<{ blockNumber: number; txHash: string; gasUsed: string }> {
+  await ensureSimTables();
+  const res = await db.query<{ id: number }>("INSERT INTO _sim_blocks DEFAULT VALUES RETURNING id");
+  const blockNumber = 1000 + Number(res.rows[0].id);
+  const txHash = ethers.keccak256(
+    ethers.toUtf8Bytes(`${blockNumber}:${seedMaterial}:${crypto.randomBytes(8).toString("hex")}`)
+  );
+  const gasUsed = String(75000 + (blockNumber % 45000));
+  return { blockNumber, txHash, gasUsed };
+}
 
 export interface ContractArtifact {
   address: string;
@@ -88,12 +145,19 @@ let cachedProvider: ethers.JsonRpcProvider | null = null;
 
 export function getDeploymentManifest(forceReload = false): DeploymentManifest {
   if (cachedManifest && !forceReload) return cachedManifest;
-  if (!fs.existsSync(env.CONTRACTS_DEPLOYMENT_FILE)) {
+  const candidates = [
+    env.CONTRACTS_DEPLOYMENT_FILE,
+    path.resolve(__dirname, "../../deployments/localhost.json"),
+    path.resolve(process.cwd(), "blockchain/deployments/localhost.json"),
+    path.resolve(process.cwd(), "backend/deployments/localhost.json")
+  ];
+  const found = candidates.find((p) => fs.existsSync(p));
+  if (!found) {
     throw new Error(
       `Smart contract deployment manifest not found at ${env.CONTRACTS_DEPLOYMENT_FILE}. Run Hardhat deploy first.`
     );
   }
-  const raw = fs.readFileSync(env.CONTRACTS_DEPLOYMENT_FILE, "utf-8");
+  const raw = fs.readFileSync(found, "utf-8");
   cachedManifest = JSON.parse(raw) as DeploymentManifest;
   return cachedManifest;
 }
@@ -113,6 +177,22 @@ export async function getChainHealth(): Promise<{
   contracts?: Record<string, string>;
   error?: string;
 }> {
+  if (isSimulatedMode()) {
+    await ensureSimTables();
+    const manifest = getDeploymentManifest();
+    const blk = await db.query<{ cnt: number }>("SELECT COALESCE(MAX(id), 0)::int AS cnt FROM _sim_blocks");
+    return {
+      connected: true,
+      chainId: manifest.chainId || 31337,
+      blockNumber: 1000 + Number(blk.rows[0]?.cnt || 0),
+      network: "trustchain-simulated-ledger",
+      contracts: {
+        ProductRegistry: manifest.contracts.ProductRegistry.address,
+        SupplyChainTracker: manifest.contracts.SupplyChainTracker.address,
+        AuthenticationManager: manifest.contracts.AuthenticationManager.address
+      }
+    };
+  }
   try {
     const provider = getProvider();
     const [network, blockNumber] = await Promise.all([
@@ -235,6 +315,28 @@ export async function approveManufacturerOnChain(
   manufacturerId: string
 ): Promise<{ txHash: string; blockNumber: number; gasUsed: string }> {
   const manifest = getDeploymentManifest();
+  if (isSimulatedMode()) {
+    await ensureSimTables();
+    await db.query(
+      `INSERT INTO _sim_manufacturers (wallet_address, org_id, authorized, updated_at)
+       VALUES ($1, $2, TRUE, NOW())
+       ON CONFLICT (wallet_address) DO UPDATE SET org_id = EXCLUDED.org_id, authorized = TRUE, updated_at = NOW()`,
+      [walletAddress.toLowerCase(), orgId]
+    );
+    const { txHash, blockNumber, gasUsed } = await nextSimBlock(`approve:${walletAddress}:${orgId}`);
+    await recordBlockchainTx({
+      txHash,
+      blockNumber,
+      fromWallet: manifest.adminAddress,
+      contractName: "ProductRegistry",
+      contractAddress: manifest.contracts.ProductRegistry.address,
+      eventType: "ManufacturerApproved",
+      gasUsed,
+      manufacturerId,
+      payloadSummary: { approvedWallet: walletAddress, orgId }
+    });
+    return { txHash, blockNumber, gasUsed };
+  }
   const adminSigner = await getLocalSigner(manifest.adminAddress);
   const registry = new ethers.Contract(
     manifest.contracts.ProductRegistry.address,
@@ -270,6 +372,31 @@ export async function revokeManufacturerOnChain(
   manufacturerId: string
 ): Promise<{ txHash: string; blockNumber: number } | null> {
   const manifest = getDeploymentManifest();
+  if (isSimulatedMode()) {
+    await ensureSimTables();
+    const cur = await db.query<{ authorized: boolean }>(
+      "SELECT authorized FROM _sim_manufacturers WHERE wallet_address = $1",
+      [walletAddress.toLowerCase()]
+    );
+    if (!cur.rows[0]?.authorized) return null;
+    await db.query(
+      "UPDATE _sim_manufacturers SET authorized = FALSE, updated_at = NOW() WHERE wallet_address = $1",
+      [walletAddress.toLowerCase()]
+    );
+    const { txHash, blockNumber, gasUsed } = await nextSimBlock(`revokeMfg:${walletAddress}`);
+    await recordBlockchainTx({
+      txHash,
+      blockNumber,
+      fromWallet: manifest.adminAddress,
+      contractName: "ProductRegistry",
+      contractAddress: manifest.contracts.ProductRegistry.address,
+      eventType: "ManufacturerRevoked",
+      gasUsed,
+      manufacturerId,
+      payloadSummary: { revokedWallet: walletAddress, reason }
+    });
+    return { txHash, blockNumber };
+  }
   const adminSigner = await getLocalSigner(manifest.adminAddress);
   const registry = new ethers.Contract(
     manifest.contracts.ProductRegistry.address,
@@ -314,6 +441,54 @@ export async function registerProductOnChainLocal(params: {
   manufacturerId: string;
 }) {
   const manifest = getDeploymentManifest();
+  if (isSimulatedMode()) {
+    await ensureSimTables();
+    const mfgTs = Math.floor(new Date(params.manufacturingDate).getTime() / 1000);
+    const expTs = Math.floor(new Date(params.expiryDate).getTime() / 1000);
+    const nowTs = Math.floor(Date.now() / 1000);
+    const dup = await db.query(
+      "SELECT 1 FROM _sim_products WHERE serial_number = $1 OR unique_product_id = $2",
+      [params.serialNumber, params.uniqueProductId]
+    );
+    if (dup.rows.length > 0) {
+      throw new Error("Product serial or uniqueProductId is already registered on-chain.");
+    }
+    await db.query(
+      `INSERT INTO _sim_products (
+        serial_number, unique_product_id, batch_number, product_hash, manufacturer_wallet,
+        manufacturing_date, expiry_date, registered_at, status, status_reason
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,1,'')`,
+      [
+        params.serialNumber,
+        params.uniqueProductId,
+        params.batchNumber,
+        params.productHash,
+        params.walletAddress,
+        mfgTs,
+        expTs,
+        nowTs
+      ]
+    );
+    const { txHash, blockNumber, gasUsed } = await nextSimBlock(`reg:${params.serialNumber}:${params.productHash}`);
+    await recordBlockchainTx({
+      txHash,
+      blockNumber,
+      fromWallet: params.walletAddress,
+      contractName: "ProductRegistry",
+      contractAddress: manifest.contracts.ProductRegistry.address,
+      eventType: "ProductRegistered",
+      gasUsed,
+      productSerialId: params.productSerialId,
+      manufacturerId: params.manufacturerId,
+      payloadSummary: {
+        uniqueProductId: params.uniqueProductId,
+        serialNumber: params.serialNumber,
+        batchNumber: params.batchNumber,
+        productHash: params.productHash
+      }
+    });
+    return { txHash, blockNumber, gasUsed, wallet: params.walletAddress };
+  }
   const signer = await getLocalSigner(params.walletAddress);
   const registry = new ethers.Contract(
     manifest.contracts.ProductRegistry.address,
@@ -428,6 +603,49 @@ export async function recordSupplyChainEventOnChainLocal(params: {
   manufacturerId: string;
 }) {
   const manifest = getDeploymentManifest();
+  if (isSimulatedMode()) {
+    await ensureSimTables();
+    const enumVal = SUPPLY_CHAIN_EVENT_ENUM[params.eventType];
+    if (enumVal === undefined) {
+      throw new Error(`Unsupported supply chain event type: ${params.eventType}`);
+    }
+    const fromWallet = params.walletAddress || manifest.adminAddress;
+    const nowTs = Math.floor(Date.now() / 1000);
+    await db.query(
+      `INSERT INTO _sim_events (
+        serial_number, event_type, actor_org, location, metadata_hash, notes, recorded_by, timestamp
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [
+        params.serialNumber,
+        enumVal,
+        params.actorOrganization,
+        params.location,
+        params.metadataHash,
+        params.notes || "",
+        fromWallet,
+        nowTs
+      ]
+    );
+    const { txHash, blockNumber, gasUsed } = await nextSimBlock(`sc:${params.serialNumber}:${params.eventType}`);
+    await recordBlockchainTx({
+      txHash,
+      blockNumber,
+      fromWallet,
+      contractName: "SupplyChainTracker",
+      contractAddress: manifest.contracts.SupplyChainTracker.address,
+      eventType: `SupplyChain:${params.eventType}`,
+      gasUsed,
+      productSerialId: params.productSerialId,
+      manufacturerId: params.manufacturerId,
+      payloadSummary: {
+        serialNumber: params.serialNumber,
+        eventType: params.eventType,
+        actorOrganization: params.actorOrganization,
+        location: params.location
+      }
+    });
+    return { txHash, blockNumber, gasUsed, fromWallet };
+  }
   const signer = await getLocalSigner(params.walletAddress || manifest.adminAddress);
   const tracker = new ethers.Contract(
     manifest.contracts.SupplyChainTracker.address,
@@ -529,6 +747,31 @@ export async function revokeAuthenticationOnChainLocal(params: {
   manufacturerId: string;
 }) {
   const manifest = getDeploymentManifest();
+  if (isSimulatedMode()) {
+    await ensureSimTables();
+    const fromWallet = params.walletAddress || manifest.adminAddress;
+    await db.query(
+      "UPDATE _sim_products SET status = 2, status_reason = $2 WHERE serial_number = $1",
+      [params.serialNumber, params.reason]
+    );
+    const { txHash, blockNumber, gasUsed } = await nextSimBlock(`revoke:${params.serialNumber}`);
+    await recordBlockchainTx({
+      txHash,
+      blockNumber,
+      fromWallet,
+      contractName: "AuthenticationManager",
+      contractAddress: manifest.contracts.AuthenticationManager.address,
+      eventType: "AuthenticationRevoked",
+      gasUsed,
+      productSerialId: params.productSerialId,
+      manufacturerId: params.manufacturerId,
+      payloadSummary: {
+        serialNumber: params.serialNumber,
+        reason: params.reason
+      }
+    });
+    return { txHash, blockNumber, gasUsed, fromWallet };
+  }
   const signer = await getLocalSigner(params.walletAddress || manifest.adminAddress);
   const authManager = new ethers.Contract(
     manifest.contracts.AuthenticationManager.address,
@@ -611,6 +854,58 @@ export async function verifySubmittedRevocationTx(params: {
 }
 
 export async function verifyProductOnChain(serialNumber: string, computedHash: string) {
+  if (isSimulatedMode()) {
+    await ensureSimTables();
+    const prodRes = await db.query<{
+      product_hash: string;
+      manufacturer_wallet: string;
+      expiry_date: string;
+      status: number;
+    }>(
+      "SELECT product_hash, manufacturer_wallet, expiry_date, status FROM _sim_products WHERE serial_number = $1",
+      [serialNumber]
+    );
+    if (prodRes.rows.length === 0) {
+      return {
+        exists: false,
+        hashMatches: false,
+        isRevoked: false,
+        isExpired: false,
+        manufacturerAuthorized: false,
+        registryStatus: 0,
+        supplyChainEventCount: 0,
+        manufacturerWallet: ethers.ZeroAddress,
+        storedHash: ethers.ZeroHash,
+        onChainHistoryCount: 0
+      };
+    }
+    const row = prodRes.rows[0];
+    const [mfgRes, evRes] = await Promise.all([
+      db.query<{ authorized: boolean }>(
+        "SELECT authorized FROM _sim_manufacturers WHERE wallet_address = $1",
+        [row.manufacturer_wallet.toLowerCase()]
+      ),
+      db.query<{ cnt: number }>(
+        "SELECT COUNT(*)::int AS cnt FROM _sim_events WHERE serial_number = $1",
+        [serialNumber]
+      )
+    ]);
+    const nowTs = Math.floor(Date.now() / 1000);
+    const expTs = Number(row.expiry_date || 0);
+    const evCount = Number(evRes.rows[0]?.cnt || 0);
+    return {
+      exists: true,
+      hashMatches: row.product_hash.toLowerCase() === computedHash.toLowerCase(),
+      isRevoked: Number(row.status) === 2,
+      isExpired: expTs > 0 && nowTs > expTs,
+      manufacturerAuthorized: Boolean(mfgRes.rows[0]?.authorized),
+      registryStatus: Number(row.status),
+      supplyChainEventCount: evCount,
+      manufacturerWallet: row.manufacturer_wallet,
+      storedHash: row.product_hash,
+      onChainHistoryCount: evCount
+    };
+  }
   const { authManager, tracker } = getReadContracts();
   const result = await authManager.verifyProduct(serialNumber, computedHash);
   const history = await tracker.getProductHistory(serialNumber);
@@ -638,6 +933,26 @@ export async function recordVerificationOnChain(params: {
   manufacturerId?: string | null;
 }) {
   const manifest = getDeploymentManifest();
+  if (isSimulatedMode()) {
+    const { txHash, blockNumber, gasUsed } = await nextSimBlock(`verify:${params.serialNumber}:${params.outcome}`);
+    await recordBlockchainTx({
+      txHash,
+      blockNumber,
+      fromWallet: manifest.adminAddress,
+      contractName: "AuthenticationManager",
+      contractAddress: manifest.contracts.AuthenticationManager.address,
+      eventType: "ProductVerified",
+      gasUsed,
+      productSerialId: params.productSerialId ?? null,
+      manufacturerId: params.manufacturerId ?? null,
+      payloadSummary: {
+        serialNumber: params.serialNumber,
+        outcome: params.outcome,
+        locationHint: params.locationHint
+      }
+    });
+    return { txHash, blockNumber };
+  }
   const signer = await getLocalSigner(manifest.adminAddress);
   const authManager = new ethers.Contract(
     manifest.contracts.AuthenticationManager.address,
